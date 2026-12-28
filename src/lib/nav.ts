@@ -26,7 +26,7 @@ let position = 0;
 let replacing = false;
 const trail: string[] = [];
 
-const TABS = new Set(["", "places", "music", "checklist"]);
+const TABS = new Set(["", "places", "saved", "music", "checklist"]);
 
 const parts = (hash: string) => {
   const [path = ""] = hash.replace(/^#\/?/, "").split("?");
@@ -49,7 +49,8 @@ export function go(target: string) {
     if (j >= 0) history.go(j - position); else replace();
   } else if (!TABS.has(next.section)) location.hash = target; // a side page (About, Regions, Review, sign-in): Back returns to where you were
   else if (cur.section === "") location.hash = target;        // Home > section
-  else if (!TABS.has(cur.section) && trail[position - 1] === next.section) history.back(); // leaving a side page for the tab it was opened from
+  else if (cur.section === "saved" && (next.detail || target.includes("?"))) location.hash = target; // something opened from Saved: Back returns to the list
+  else if ((!TABS.has(cur.section) || next.section === "saved") && trail[position - 1] === next.section) history.back(); // leaving a side page, or something opened from Saved, for the tab it was opened from
   else replace();                                              // section > section (tab switch)
 }
 

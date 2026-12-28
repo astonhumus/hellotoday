@@ -46,6 +46,8 @@ export function ReviewPage({ categories }: { categories: Category[] }) {
   const [sugs, setSugs] = useState<Row[]>([]);
   const [loaded, setLoaded] = useState(false); // until the first answer arrives the page says so, instead of claiming nothing is waiting
 
+  const [loadError, setLoadError] = useState("");
+
   const who = (id: string | null) => members.find(m => m.user_id === id)?.email ?? "unknown";
   const catLabel = (id: string) => categories.find(c => c.id === id)?.label ?? id;
 
@@ -58,14 +60,18 @@ export function ReviewPage({ categories }: { categories: Category[] }) {
       supabase.rpc("list_members"),
       supabase.from("suggestions").select("*").eq("status", "new").order("created_at") // absent until supabase/suggestions.sql has been run: then simply empty
     ]);
-    setSugs(g.data ?? []);
     setLoaded(true);
+    const bad = [p, s, r, m].find(x => x.error)?.error;
+    setLoadError(bad ? explainError(bad.message) : "");
+    if (bad) return; // keep what is on screen: "couldn't load" is not "nothing waiting"
+    setSugs(g.data ?? []);
     setPlaces(p.data ?? []); setSongs(s.data ?? []); setRevs(r.data ?? []); setMembers((m.data as Member[]) ?? []);
     const t: Record<string, Row> = {};
     for (const [kind, table] of [["place", "places"], ["song", "songs"]] as const) {
       const ids = (r.data ?? []).filter((x: Row) => x.kind === kind).map((x: Row) => x.target_id);
       if (!ids.length) continue;
-      const { data } = await supabase.from(table).select("*").in("id", ids);
+      const { data, error } = await supabase.from(table).select("*").in("id", ids);
+      if (error) return setLoadError(explainError(error.message));
       (data ?? []).forEach((row: Row) => { t[`${kind}:${row.id}`] = row; });
     }
     setTargets(t);
@@ -78,6 +84,7 @@ export function ReviewPage({ categories }: { categories: Category[] }) {
     setBusy(false);
     if (error) void notify(explainError(error.message), "error");
     void load();
+    return !error;
   };
 
   const review = async (table: "places" | "songs" | "revisions", id: string, approve: boolean) => {
@@ -90,7 +97,7 @@ export function ReviewPage({ categories }: { categories: Category[] }) {
 
   const addMember = (e: React.FormEvent) => {
     e.preventDefault();
-    run(() => supabase!.rpc("add_member", { p_email: email, p_role: "contributor", p_auto: auto })).then(() => setEmail(""));
+    run(() => supabase!.rpc("add_member", { p_email: email, p_role: "contributor", p_auto: auto })).then(ok => { if (ok) setEmail(""); });
   };
 
   // One file with what was added or changed in the chosen window (3 or 6 months). The free database plan has no restore, so keep copies.
@@ -118,7 +125,7 @@ export function ReviewPage({ categories }: { categories: Category[] }) {
     void notify(`Backup saved: ${p.data.length} places, ${s.data.length} songs, ${i.data.length} checklist edits changed in the last ${months} months.`);
   };
 
-  const nothing = loaded && !places.length && !songs.length && !revs.length;
+  const nothing = loaded && !loadError && !places.length && !songs.length && !revs.length;
   const showValue = (f: string, v: unknown): string => {
     if (v === null || v === undefined || v === "") return "empty";
     if (f === "category_id") return catLabel(String(v));
@@ -131,8 +138,14 @@ export function ReviewPage({ categories }: { categories: Category[] }) {
 
   return (
     <div className="page review">
-      <PageHeader title="Review" onBack={() => goBack("#/places")} sub={!loaded ? "Loading…" : waiting ? `${waiting} waiting for your decision` : "Nothing waiting for approval"} />
+      <PageHeader title="Review" onBack={() => goBack("#/places")} sub={!loaded ? "Loading…" : loadError && !waiting ? "Couldn't load submissions" : waiting ? `${waiting} waiting for your decision` : "Nothing waiting for approval"} />
       {!loaded && <Skeleton rows={3} kind="card" label="Loading submissions" />}
+      {loadError && (
+        <div className="error" role="alert">
+          <span>Couldn't load submissions. {loadError}</span>
+          <Button onClick={() => void load()}>Try again</Button>
+        </div>
+      )}
       {nothing && (
         <div className="card rv-empty">
           <span className="rv-empty-ic" aria-hidden="true"><Icon name="party-popper" size={40} /></span>

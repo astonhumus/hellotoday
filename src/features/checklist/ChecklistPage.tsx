@@ -67,11 +67,11 @@ export function ChecklistPage({ catalog, admin, ready = true }: { catalog: Catal
 
   // Forget ticks for items an admin has since deleted (only once the full catalog has loaded).
   useEffect(() => {
-    if (!catalogItems.ready) return;
+    if (!catalog || !catalogItems.ready) return; // no catalog (slow or failed) would make every tick look deleted
     const known = new Set(items.map(i => i.id));
     setSaved(s => (s.sel.every(id => known.has(id)) && s.packed.every(id => known.has(id))
       ? s : { ...s, sel: s.sel.filter(id => known.has(id)), packed: s.packed.filter(id => known.has(id)) }));
-  }, [catalogItems.ready, items]);
+  }, [catalog, catalogItems.ready, items]);
 
   const sel = useMemo(() => new Set(saved.sel), [saved.sel]);
   const packed = useMemo(() => new Set(saved.packed), [saved.packed]);

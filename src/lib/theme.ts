@@ -27,7 +27,7 @@ export function applyTheme(t: Theme = getTheme()) {
     meta.name = "theme-color";
     document.head.append(meta);
   }
-  meta.content = resolved(t) === "dark" ? "#0f0f0e" : "#fafaf9";
+  meta.content = resolved(t) === "dark" ? "#0e1617" : "#ffffff";
 }
 
 export function setTheme(t: Theme) {

@@ -66,8 +66,8 @@ export default defineConfig(({ mode }) => {
         scope: "./",
         display: "standalone",
         orientation: "any",
-        theme_color: "#fafaf9",
-        background_color: "#fafaf9",
+        theme_color: "#ffffff",
+        background_color: "#ffffff",
         categories: ["travel", "navigation", "lifestyle"],
         icons: [
           { src: "icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
@@ -76,8 +76,8 @@ export default defineConfig(({ mode }) => {
           { src: "icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }
         ],
         shortcuts: [
-          { name: "Home", url: "./", icons: [{ src: "icon-192.png", sizes: "192x192" }] },
           { name: "Places", url: "./#/places", icons: [{ src: "icon-192.png", sizes: "192x192" }] },
+          { name: "Saved", url: "./#/saved", icons: [{ src: "icon-192.png", sizes: "192x192" }] },
           { name: "Songs", url: "./#/music", icons: [{ src: "icon-192.png", sizes: "192x192" }] },
           { name: "Checklist", url: "./#/checklist", icons: [{ src: "icon-192.png", sizes: "192x192" }] }
         ]

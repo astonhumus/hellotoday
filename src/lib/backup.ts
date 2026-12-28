@@ -3,7 +3,7 @@ import { reloadFavorites } from "./favorites";
 import { notify } from "./ui";
 
 // Everything this person keeps on this device. Settings (theme, text size, units, region) travel too; recent searches do not.
-const KEYS = ["fav-places", "fav-songs", "my-visited", "checklist", "trip-places", "theme", "text-size", "units"];
+const KEYS = ["fav-places", "fav-songs", "my-visited", "checklist", "trip-places", "theme", "text-size", "units", "country", "state"];
 
 export function exportSaved(): void {
   const data: Record<string, string> = {};

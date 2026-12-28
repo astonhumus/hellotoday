@@ -1,15 +1,15 @@
 /* Songs: a list of cards, and a reading view with big type and auto-scroll. */
 .music { gap: var(--s-4); }
 
-.song-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
-.song-card { display: flex; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-.sc-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4); color: inherit; text-decoration: none; transition: background var(--dur-fast) var(--ease); }
-.sc-main:hover { background: var(--surface-2); }
-.sc-main:active { background: var(--pressed); }
+.song-list { list-style: none; margin: 0; padding: 0; }
+.song-card { display: flex; align-items: center; border-radius: var(--radius); }
+.sc-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-2) var(--s-2) 0; min-height: var(--row); color: inherit; text-decoration: none; transition: background var(--dur-fast) var(--ease); }
+.sc-main:hover .sc-title { color: var(--accent); }
+.sc-main:active { opacity: 0.7; }
 .sc-main:focus-visible { outline-offset: -2px; }
 .sc-main > .icon:last-child { color: var(--text-2); }
 .sc-icon { position: relative; width: var(--tap); height: var(--tap); flex-shrink: 0; display: grid; place-items: center; border-radius: var(--radius); background: var(--accent-wash); color: var(--accent); }
-.sc-text { flex: 1; min-width: 0; display: grid; gap: var(--s-1); }
+.sc-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .sc-title { font-weight: var(--w-semibold); font-size: var(--text-md); }
 .sc-meta { font-size: var(--text-sm); color: var(--text-2); }
 .sc-tags { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-1); }
@@ -27,7 +27,7 @@
 /* on a narrow phone the reading tools take their own row, always the same one */
 @media (max-width: 600px) { .lyr-read { order: 3; flex: 1 0 100%; flex-wrap: wrap; justify-content: space-between; row-gap: var(--s-2); } }
 .lyr-read .btn { white-space: nowrap; } /* "Auto-scroll" never breaks over two lines; on a very narrow screen the speed controls move to a second row instead */
-.tool-btn { min-width: var(--tap); height: var(--tap); padding: 0 var(--s-2); border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-weight: var(--w-semibold); cursor: pointer; transition: background var(--dur-fast) var(--ease); }
+.tool-btn { min-width: var(--tap); height: var(--tap); padding: 0 var(--s-2); border: 0; border-radius: var(--radius-full); background: var(--surface-2); color: var(--text); font: inherit; font-weight: var(--w-semibold); cursor: pointer; transition: background var(--dur-fast) var(--ease); }
 .tool-btn:hover:not(:disabled) { background: var(--surface-2); }
 .tool-btn:active:not(:disabled) { background: var(--pressed); }
 .tool-btn:disabled { opacity: var(--disabled-opacity); cursor: not-allowed; }

@@ -50,7 +50,9 @@ export function CategoryManager({ categories, counts, usageOf, onSave, onDelete,
     order.forEach((c, i) => { if (c.sort !== i) onSave({ label: c.label, color: c.color, icon: c.icon, sort: i }, c.id); });
   };
   const remove = async (c: Category) => {
-    const used = Math.max(counts[c.id] ?? 0, usageOf ? await usageOf(c.id).catch(() => 0) : 0);
+    const everywhere = usageOf ? await usageOf(c.id).catch(() => null) : 0;
+    if (everywhere === null) return void notify(`Couldn't check whether "${c.label}" is in use. Check your connection and try again.`, "error");
+    const used = Math.max(counts[c.id] ?? 0, everywhere);
     if (used) return void notify(`"${c.label}" still has ${used} place(s). Move or delete them first.`, "error");
     if (await confirmAsk(`Delete the category "${c.label}"?`, { yes: "Delete", danger: true })) onDelete(c.id);
   };

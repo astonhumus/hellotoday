@@ -10,11 +10,20 @@ export function DialogHost() {
   useEffect(() => subscribe(setQueue), []);
   const modal = queue.find((r): r is Exclude<UiRequest, Notice> => r.kind !== "notice");
   const toasts = queue.filter((r): r is Notice => r.kind === "notice");
+  // Shown in the browser's top layer, re-raised for each new notice: otherwise an open form (full screen on phones) covers its own error message.
+  const box = useRef<HTMLDivElement>(null);
+  const newest = toasts.at(-1);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !newest || !el.showPopover) return;
+    if (el.matches(":popover-open")) el.hidePopover();
+    el.showPopover();
+  }, [newest]);
   return (
     <>
       {modal && <Modal key={modal.kind + modal.message} req={modal} />}
       {toasts.length > 0 && (
-        <div className="toasts">
+        <div className="toasts" ref={box} popover="manual">
           {toasts.map(t => <Toast key={toastKey(t)} req={t} />)}
         </div>
       )}

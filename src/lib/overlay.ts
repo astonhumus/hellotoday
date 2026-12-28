@@ -55,6 +55,10 @@ export function useOverlay<T extends { id: string }>(key: string | null, base: T
     return () => { live = false; };
   }, [key, applyRemote, loadRemote]);
 
+  // The newest lists, also between two saves in the same moment (reordering categories saves several at once).
+  const latest = useRef({ local, deleted });
+  latest.current = { local, deleted };
+
   const items = useMemo(() => {
     const own = new Set(local.map(x => x.id)), gone = new Set(deleted);
     return [...base.filter(b => !own.has(b.id) && !gone.has(b.id)), ...local];
@@ -74,17 +78,19 @@ export function useOverlay<T extends { id: string }>(key: string | null, base: T
     if (error) { void fail(error.message); void loadRemote(); }
   };
 
-  const apply = (nextLocal: T[], nextDeleted: string[]) => { setLocal(nextLocal); setDeleted(nextDeleted); if (!supabase) persistLocal(nextLocal, nextDeleted); };
+  const apply = (nextLocal: T[], nextDeleted: string[]) => { latest.current = { local: nextLocal, deleted: nextDeleted }; setLocal(nextLocal); setDeleted(nextDeleted); if (!supabase) persistLocal(nextLocal, nextDeleted); };
   const strip = ({ id, ...rest }: T) => rest;
 
   const save = (item: Omit<T, "id">, id?: string) => {
     const next = { ...item, id: id ?? "local-" + Date.now().toString(36) } as T;
+    const { local, deleted } = latest.current;
     apply(local.some(x => x.id === next.id) ? local.map(x => (x.id === next.id ? next : x)) : [...local, next], deleted);
     void upsert([{ id: next.id, data: strip(next), deleted: false }]);
   };
 
   const remove = async (id: string) => {
     const isBase = base.some(b => b.id === id);
+    const { local, deleted } = latest.current;
     apply(local.filter(x => x.id !== id), isBase && !deleted.includes(id) ? [...deleted, id] : deleted);
     if (!supabase || !key) return;
     const { error } = isBase
@@ -94,7 +100,7 @@ export function useOverlay<T extends { id: string }>(key: string | null, base: T
   };
 
   const addMany = async (more: T[]) => {
-    apply([...local, ...more], deleted);
+    apply([...latest.current.local, ...more], latest.current.deleted);
     await upsert(more.map(m => ({ id: m.id, data: strip(m), deleted: false })));
     return true;
   };

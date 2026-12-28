@@ -14,7 +14,7 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 export function Chip({ pressed, count, dotColor, icon, iconColor, children, className = "", ...rest }: Props) {
   return (
     <button type="button" className={`chip ${className}`} aria-pressed={pressed} {...rest}>
-      {icon && (iconColor ? <span className="chip-ic" style={{ color: iconColor }}><Icon name={icon} size={16} /></span> : <Icon name={icon} size={16} />)}
+      {icon && (iconColor ? <span className="chip-ic" style={{ "--ic": iconColor } as React.CSSProperties}><Icon name={icon} size={16} /></span> : <Icon name={icon} size={16} />)}
       {dotColor && <span className="dot" style={{ background: dotColor }} />}
       {children}
       {count != null && <span className="chip-n">{count}</span>}

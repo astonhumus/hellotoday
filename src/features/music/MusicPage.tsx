@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Song } from "../../types";
 import { store } from "../../lib/data";
+import { goBack } from "../../lib/nav";
 import { confirmAsk } from "../../lib/ui";
 import { useDirtyClose } from "../../lib/useDirtyClose";
 import { LIMITS } from "../../lib/limits";
@@ -54,13 +55,13 @@ export function MusicPage({ songs, localIds, admin, canDelete, ready = true, loa
   const languages = useMemo(() => uniq([...LANGUAGES, ...songs.map(s => s.language)]), [songs]);
   const artists = useMemo(() => uniq(songs.map(s => s.artist)), [songs]);
   const onEdit = (s: Song) => setDialog({ editing: s });
-  const onRemove = async (s: Song) => { if (await confirmAsk(`Delete "${s.title}"?`, { yes: "Delete", danger: true })) { onDelete(s.id); open(null); } };
+  const onRemove = async (s: Song) => { if (await confirmAsk(`Delete "${s.title}"?`, { yes: "Delete", danger: true })) { onDelete(s.id); if (songId) goBack("#/music"); } };
   const missing = !!songId && !song && ready && !loading;
   return (
     <>
       {/* The list stays mounted while a song is open, so Back finds your search, filters and place in the list as you left them */}
       <SongList hidden={!!songId} ready={ready} songs={songs} localIds={localIds} admin={admin} canDelete={canDelete} onAdd={() => setDialog({ editing: null })} onEdit={onEdit} onDelete={onRemove} />
-      {song && <Lyrics song={song} admin={admin} canDelete={canDelete} onBack={() => open(null)} onEdit={onEdit} onDelete={onRemove} />}
+      {song && <Lyrics song={song} admin={admin} canDelete={canDelete} onBack={() => goBack("#/music")} onEdit={onEdit} onDelete={onRemove} />}
       {songId && !song && !missing && <div className="page"><Skeleton rows={6} label="Loading song" /></div>}
       {missing && (
         <div className="page">
@@ -272,7 +273,7 @@ function Lyrics({ song, admin, canDelete, onBack, onEdit, onDelete }: LyricsProp
   return (
     <div className="lyrics-page">
       <div className="lyr-bar">
-        <IconButton icon="back" label="Back to songs" onClick={onBack} />
+        <IconButton icon="back" label="Back" onClick={onBack} />
         <div className="lyr-act" role="group" aria-label="Song actions">
           <IconButton className={"sm sc-fav" + (fav ? " on" : "")} icon="heart" pressed={fav} label={fav ? "Remove from favourites" : "Add to favourites"} onClick={() => favs.toggle(song.id)} />
           {more.length > 0 && <Menu className="sm" label="More actions" items={more} />}

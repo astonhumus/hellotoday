@@ -28,6 +28,7 @@ import { FilterBar } from "./FilterBar";
 import { PlaceCard } from "./PlaceCard";
 import { PlaceDetails } from "./PlaceDetails";
 import { EmptyState, Skeleton } from "../../ui/States";
+import { Icon } from "../../ui/Icon";
 import { Menu } from "../../ui/Menu";
 import "./places.css";
 
@@ -80,7 +81,8 @@ export function PlacesPage({ initial, queryKey, placeId = null, onOpenPlace, sta
   const favs = useFavorites("place");
   const trip = useTrip();
   const selectedId = placeId;
-  const openedHere = useRef(false); // true once a place was opened from this list, so Back can simply go back
+  // Also true when the place was opened from Home or Saved: its Back button then returns there.
+  const openedHere = useRef(!!placeId && canGoBack()); // true once a place was opened from this list, so Back can simply go back
   const floatRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const [filterH, setFilterH] = useState(FILTER_BAR_FALLBACK);
@@ -114,7 +116,7 @@ export function PlacesPage({ initial, queryKey, placeId = null, onOpenPlace, sta
 
   const [dialog, setDialog] = useState<{ editing: Place | null } | null>(null);
   // Opened from a tile, a search or a shortcut on another page: offer a way back to it.
-  const [cameFromLink] = useState(() => !!(initial?.cat || initial?.q || initial?.visited || initial?.near || initial?.fav || initial?.trip) && canGoBack());
+  const [cameFromLink] = useState(() => !!(initial?.cat || initial?.q || initial?.visited || initial?.near || initial?.fav || initial?.trip || initial?.district) && canGoBack());
 
   // Name of a place's state/province: known for the chosen country; for others the id ("afg-badakhshan") is made readable.
   const regionLabel = (id?: string) => !id ? undefined : regionNames[id] ?? id.replace(/^[a-z]{3}-/, "").replace(/-/g, " ").replace(/[a-z]/,c=>c.toUpperCase()).replace(/ [a-z]/g, c => c.toUpperCase());
@@ -133,13 +135,13 @@ export function PlacesPage({ initial, queryKey, placeId = null, onOpenPlace, sta
   const visitedIds = useMemo(() => new Set(Object.keys(mine.visited)), [mine.visited]);
   const closedIds = useMemo(() => new Set(places.filter(p => p.closure).map(p => p.id)), [places]);
 
-  // "Near me": ask the phone where it is, then sort by distance. Nothing is sent anywhere.
+  // "Near me": ask the phone where it is, then sort by distance. The position is only sent to the road-route service (lib/roads.ts).
   const askLocation = async (intent: NonNullable<Me["intent"]> = "near") => {
     const giveUp = () => { if (intent === "near") setSortNear(false); }; // the sort only stays on if a position arrives
     if (!navigator.geolocation) { giveUp(); return void notify("This device can't share its location.", "error"); }
     // Say why before the browser's own permission box appears (once).
     if (!me && store.get("geo-explained") !== "1") {
-      if (!(await confirmAsk("To show distances, this app needs your phone's location. It is used only on this device and is never sent or saved anywhere.", { yes: "Continue" }))) { giveUp(); return; }
+      if (!(await confirmAsk("To show distances, this app needs your phone's location. This app never saves it. To find road distances it is sent to a public route service, without your name or any account.", { yes: "Continue" }))) { giveUp(); return; }
       store.set("geo-explained", "1");
     }
     setLocating(true);
@@ -222,6 +224,7 @@ export function PlacesPage({ initial, queryKey, placeId = null, onOpenPlace, sta
   const scroller = () => rootRef.current?.querySelector<HTMLElement>(phone ? ".sheet-body" : ".pl-side-body") ?? null;
   useLayoutEffect(() => { if (!selectedId) { const el = scroller(); if (el) el.scrollTop = listScroll.current; } }, [selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => { if (!selectedId) openedHere.current = false; }, [selectedId]);
   const closeDetails = () => { if (openedHere.current && canGoBack()) { openedHere.current = false; history.back(); } else onOpenPlace?.(null); };
   const open = (id: string) => {
     setFocusTick(n => n + 1);
@@ -278,7 +281,7 @@ export function PlacesPage({ initial, queryKey, placeId = null, onOpenPlace, sta
   const toggleFav = (p: Place) => {
     const was = favs.has(p.id);
     favs.toggle(p.id);
-    if (was) toastAction(`Removed "${p.name}" from favourites`, "Undo", () => favs.toggle(p.id));
+    if (was) toastAction(`Removed "${p.name}" from saved`, "Undo", () => favs.toggle(p.id));
   };
   const toggleTripStop = (p: Place) => {
     if (!trip.has(p.id) && trip.count >= MAX_TRIP) return void notify(`A trip can have up to ${MAX_TRIP} stops. Remove one first.`, "error");
@@ -300,11 +303,13 @@ export function PlacesPage({ initial, queryKey, placeId = null, onOpenPlace, sta
     setTripOnly(!!initial?.trip);
     if (initial?.district) setDistrict(initial.district);
     if (initial?.near) startNear(); else setSortNear(false);
-    if (phone && (initial?.cat || initial?.q || initial?.visited || initial?.near || initial?.fav || initial?.trip)) setSnap("half");
+    if (phone && (initial?.cat || initial?.q || initial?.visited || initial?.near || initial?.fav || initial?.trip || initial?.district)) setSnap("half");
   }, [queryKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Region ids outside India start with their country ("afg-badakhshan"), so a link from "All regions" names the right one.
+  const countryOf = (region?: string) => (region ? /^([a-z]{3})-/.exec(region)?.[1].toUpperCase() ?? "IND" : state.country ?? "IND");
   const shareUrl = (p: Place) =>
-    `${location.origin}${location.pathname}#/places/${encodeURIComponent(p.id)}?region=${encodeURIComponent(p.regionId ?? state.id)}&country=${encodeURIComponent(state.country ?? "IND")}`;
+    `${location.origin}${location.pathname}#/places/${encodeURIComponent(p.id)}?region=${encodeURIComponent(p.regionId ?? state.id)}&country=${encodeURIComponent(countryOf(p.regionId))}`;
 
   const tripStops = tripOnly && !q.trim() ? [...(start ? [start] : []), ...filtered] : [];
   const tripKm = tripOnly ? pathKm(tripStops) : 0;
@@ -333,16 +338,6 @@ export function PlacesPage({ initial, queryKey, placeId = null, onOpenPlace, sta
         </div>
       )}
       {tripPanel}
-      {ready && filtered.length > 1 && !tripOnly && (
-        <div className="pl-sort">
-          <label>Sort
-            <select className="pill-select" value={sortNear ? "near" : "name"} aria-label="Sort the list" onChange={e => { if (e.target.value === "near") startNear(); else setSortNear(false); }}>
-              <option value="name">A to Z</option>
-              <option value="near">{locating ? "Finding you…" : "Nearest first"}</option>
-            </select>
-          </label>
-        </div>
-      )}
       <ul className="pl-list">
         {!ready && <li><Skeleton rows={5} label="Loading places" /></li>}
         {ready && filtered.length === 0 && (
@@ -350,11 +345,11 @@ export function PlacesPage({ initial, queryKey, placeId = null, onOpenPlace, sta
             {closedOnly
               ? <EmptyState title="No closed or archived places" hint="Places marked as closed or archived show up here." action={{ label: "Show all places", onClick: () => setClosedOnly(false) }} />
               : tripOnly && !tripHere
-              ? <EmptyState title="Your trip is empty" hint="Open a place and tap “Add to trip”. Then come back here to see the stops in a sensible order." action={{ label: "Browse places", onClick: () => setTripOnly(false) }} />
+              ? <EmptyState title="Your trip is empty" hint="Open a place and tap Trip. Then come back here to see the stops in a sensible order." action={{ label: "Browse places", onClick: () => setTripOnly(false) }} />
               : favOnly && !favHere
-              ? <EmptyState title="No favourites yet" hint="Tap the heart on a place to keep it here. Favourites are saved on this device only." action={{ label: "Browse places", onClick: () => setFavOnly(false) }} />
+              ? <EmptyState title="Nothing saved yet" hint="Tap the heart on a place to keep it here. It stays on this device only." action={{ label: "Browse places", onClick: () => setFavOnly(false) }} />
               : visitedOnly && !visitedHere
-              ? <EmptyState title="No visited places yet" hint="Tick a place and it will appear here." action={{ label: "Browse places", onClick: () => setVisitedOnly(false) }} />
+              ? <EmptyState title="No visited places yet" hint="Open a place you have been to and tap Visited." action={{ label: "Browse places", onClick: () => setVisitedOnly(false) }} />
               : pickedCat && !counts[pickedCat.id] && picked.size === 1 && !q.trim() && district === "all"
                 ? <EmptyState title={`No ${pickedCat.label.toLowerCase()} yet`} hint={admin ? "Use Add place to add the first one." : "They will appear here once they are added."} action={{ label: "Show all places", onClick: clearFilters }} />
               : filtering
@@ -366,7 +361,7 @@ export function PlacesPage({ initial, queryKey, placeId = null, onOpenPlace, sta
         )}
         {filtered.map(p => (
           <PlaceCard key={p.id} place={p} category={catById[p.category]} active={p.id === selectedId} stop={stops?.get(p.id)}
-            visited={mine.has(p.id)} favorite={favs.has(p.id)} distanceKm={me ? km(me, p) : undefined} region={allRegions ? regionLabel(p.regionId) : undefined} onOpen={() => open(p.id)} onToggleVisited={() => toggleVisited(p)} onToggleFavorite={() => toggleFav(p)} />
+            visited={mine.has(p.id)} favorite={favs.has(p.id)} distanceKm={me ? km(me, p) : undefined} region={allRegions ? regionLabel(p.regionId) : undefined} onOpen={() => open(p.id)} onToggleFavorite={() => toggleFav(p)} />
         ))}
       </ul>
       {matchTotal > filtered.length && (
@@ -406,7 +401,7 @@ export function PlacesPage({ initial, queryKey, placeId = null, onOpenPlace, sta
     : tripOnly ? `${plural(count, "stop")} in your trip`
     : visitedOnly ? `${plural(count, "visited place")}`
     : closedOnly ? `${plural(count, "closed or archived place")}`
-    : favOnly ? plural(count, "favourite")
+    : favOnly ? plural(count, "saved place")
     : plural(count, "place");
   const titleText = !ready ? "Loading places…"
     : !filtering && !showAll ? "Choose a category or search to see places on the map"
@@ -414,7 +409,8 @@ export function PlacesPage({ initial, queryKey, placeId = null, onOpenPlace, sta
     : `${noun(n)}${loading ? " · updating…" : ""}`;
   const title = selected || missing
     ? <><IconButton icon="back" label="Back to the list" onClick={closeDetails} /><h2 className="pl-title">{selected?.name ?? "Place not found"}</h2></>
-    : <>{cameFromLink && <IconButton icon="back" label="Back" onClick={() => goBack("#/")} />}<strong className={"pl-title" + (!filtering && !showAll ? " hint" : "")}>{titleText}</strong></>;
+    : <>{cameFromLink && <IconButton icon="back" label="Back" onClick={() => goBack("#/")} />}<strong className={"pl-title" + (!filtering && !showAll ? " hint" : "")}>{titleText}</strong>
+      {ready && filtered.length > 1 && !tripOnly && <button type="button" className={"near-sort" + (sortNear ? " on" : "")} aria-pressed={sortNear} onClick={toggleNear}><Icon name="locate" size={16} />{locating ? "Finding…" : "Nearest"}</button>}</>;
 
   return (
     <div className="places" ref={rootRef} style={{ "--sheet-h": `${phone ? sheetH : 0}px`, "--filter-bar-h": `${phone ? filterH : 0}px` } as React.CSSProperties}>

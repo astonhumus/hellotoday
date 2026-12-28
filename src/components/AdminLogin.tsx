@@ -20,6 +20,9 @@ export function AdminLogin({ hasSession, isMember, show, onClose }: { hasSession
 
   useEffect(() => { if (open && !dlg.current?.open) dlg.current?.showModal(); }, [open]);
 
+  // Signed in (just now or already): leave the sign-in address, or signing out later would open this box again.
+  useEffect(() => { if (show && hasSession) onClose(); }, [show, hasSession]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Load the Turnstile widget only when the sign-in box is open.
   useEffect(() => {
     if (!open || !SITE_KEY) return;
@@ -42,7 +45,7 @@ export function AdminLogin({ hasSession, isMember, show, onClose }: { hasSession
     e.preventDefault();
     const { error } = await supabase!.auth.signInWithPassword({ email, password, options: SITE_KEY ? { captchaToken: token } : undefined });
     if (error) { setError("Sign in failed."); setToken(""); window.turnstile?.reset(); return; }
-    setPassword(""); setError(""); dlg.current?.close();
+    setPassword(""); setError(""); // the box goes away once the session arrives (see above)
   };
 
   return (

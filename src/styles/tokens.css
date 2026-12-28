@@ -1,21 +1,24 @@
 /* Design tokens: the one place colours, type, spacing, corners, shadows and motion are defined.
-   Neutral base, one accent. Dark mode swaps the values below; every other file only reads the names. */
+   White base, one accent (the deep teal of Loktak lake), and the lilac pink of the Shirui lily for anything saved. Dark mode swaps the values below; every other file only reads the names. */
 :root, [data-theme="light"] {
   color-scheme: light dark;
 
   /* colour: neutrals */
-  --bg: #fafaf9;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f3f3f1;
-  --border: #e6e5e1;
-  --border-strong: #d2d1cb;
-  --text: #171717;
-  --text-2: #5c5b57;
+  --surface-2: #f1f5f5;
+  --raised: #ffffff;          /* the chosen half of a switch, lifted off its track */
+  --border: #e2e9e9;
+  --border-strong: #c3cfcf;
+  --text: #14272a;
+  --text-2: #516367;
 
   /* colour: the one accent */
-  --accent: #0b7a55;
+  --accent: #0a6871;
   --accent-ink: #ffffff;
-  --accent-wash: #e7f4ee;
+  --accent-wash: #ddf0f1;
+  --lily: #b03a86;            /* saved: hearts */
+  --lily-wash: #fae9f4;
 
   /* colour: destructive / error only */
   --danger: #b42318;
@@ -24,11 +27,11 @@
   --scrim: rgba(0, 0, 0, 0.4);
 
   /* type: one family, three weights */
-  --font: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Meetei Mayek", "Noto Sans Bengali", sans-serif;
+  --font: "Hanken Grotesk Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Meetei Mayek", "Noto Sans Bengali", sans-serif;
   --font-mono: ui-monospace, Menlo, Consolas, monospace;
   --w-regular: 400;
   --w-medium: 500;
-  --w-semibold: 600;
+  --w-semibold: 650;
 
   /* in rem, so the phone's or browser's own text-size setting scales the whole app (1rem = 16px by default) */
   --text-xs: 0.75rem;     --lh-xs: 1rem;
@@ -48,13 +51,14 @@
   --s-7: 48px;
   --s-8: 64px;
 
-  /* shape: one corner radius; circles only for round things */
-  --radius: 12px;
-  --radius-sm: 8px;    /* only for a control nested inside a 12px container (segmented buttons, tick boxes) */
+  /* shape: controls are pills, content blocks are softly rounded, sheets and big blocks a little more */
+  --radius: 14px;
+  --radius-lg: 22px;
+  --radius-sm: 10px;    /* only for a control nested inside a 12px container (segmented buttons, tick boxes) */
   --radius-full: 999px; /* a length, not 50%: a wide button becomes a pill, a square one a circle (50% made wide buttons oval) */
 
   /* depth: nothing rests on a shadow; only what floats over content has one */
-  --shadow-float: 0 2px 8px rgba(0, 0, 0, 0.08);
+  --shadow-float: 0 1px 2px rgba(20, 39, 42, 0.08), 0 6px 20px rgba(20, 39, 42, 0.12);
 
   /* motion */
   --dur-fast: 120ms;
@@ -68,9 +72,9 @@
   --ctl-lg: 48px;
   --ctl-xl: 56px;
   --row: 64px;
-  --tile-min: 112px;
-  --tabbar: 56px;
-  --filter-bar-h: 128px;  /* the floating search and filters on phones; keep equal to FILTER_BAR_HEIGHT in PlacesPage.tsx */
+  --tile-min: 104px;
+  --tabbar: 64px;
+  --filter-bar-h: 128px;  /* the floating search and filters on phones; the starting value; measured in PlacesPage.tsx */
 
   /* widths */
   --page-w: 720px;
@@ -94,43 +98,49 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0f0f0e;
-    --surface: #171716;
-    --surface-2: #1f1f1d;
-    --border: #2a2a28;
-    --border-strong: #3a3a37;
-    --text: #f2f2f0;
-    --text-2: #a3a29d;
+    --bg: #0e1617;
+    --surface: #152021;
+    --surface-2: #1e2c2d;
+    --raised: #3a4e50;
+  --border: #283839;
+    --border-strong: #3d5052;
+    --text: #eaf2f2;
+    --text-2: #9db0b2;
 
-    --accent: #3dba8a;
-    --accent-ink: #06241a;
-    --accent-wash: #12271f;
+    --accent: #62c4cb;
+    --accent-ink: #04272a;
+    --accent-wash: #173a3d;
+  --lily: #f09acb;
+  --lily-wash: #3a2233;
 
     --danger: #f28b82;
     --danger-ink: #2a0a07;
 
     --scrim: rgba(0, 0, 0, 0.6);
-    --shadow-float: 0 2px 8px rgba(0, 0, 0, 0.4);
+    --shadow-float: 0 2px 12px rgba(0, 0, 0, 0.45);
   }
 }
 [data-theme="dark"] {
-  --bg: #0f0f0e;
-  --surface: #171716;
-  --surface-2: #1f1f1d;
-  --border: #2a2a28;
-  --border-strong: #3a3a37;
-  --text: #f2f2f0;
-  --text-2: #a3a29d;
+  --bg: #0e1617;
+  --surface: #152021;
+  --surface-2: #1e2c2d;
+  --raised: #3a4e50;
+  --border: #283839;
+  --border-strong: #3d5052;
+  --text: #eaf2f2;
+  --text-2: #9db0b2;
 
-  --accent: #3dba8a;
-  --accent-ink: #06241a;
-  --accent-wash: #12271f;
+  --accent: #62c4cb;
+  --accent-ink: #04272a;
+  --accent-wash: #173a3d;
+  --lily: #f09acb;
+  --lily-wash: #3a2233;
 
   --danger: #f28b82;
   --danger-ink: #2a0a07;
 
   --scrim: rgba(0, 0, 0, 0.6);
-  --shadow-float: 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-float: 0 2px 12px rgba(0, 0, 0, 0.45);
 }
 
 [data-theme] { background: var(--bg); color: var(--text); }

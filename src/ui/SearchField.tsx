@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Icon } from "./Icon";
 import { store } from "../lib/data";
 
@@ -11,6 +11,7 @@ interface Props {
   recentKey?: string;      // remember what was searched under this name (on this device) and offer it again
   suggestions?: string[];  // other words worth offering, e.g. category and district names
   onFocus?: () => void;
+  trailing?: ReactNode;    // a control at the right end, e.g. the filters button
 }
 
 const readRecent = (key: string): string[] => {
@@ -25,13 +26,13 @@ export function rememberRecent(key: string, text: string) {
 }
 
 /** The rounded search box used across the app, with optional recent searches and suggestions (the browser's own list). */
-export function SearchField({ value, onChange, placeholder, label, className = "", recentKey, suggestions = [], onFocus }: Props) {
+export function SearchField({ value, onChange, placeholder, label, className = "", recentKey, suggestions = [], onFocus, trailing }: Props) {
   const listId = useId();
   const [recent, setRecent] = useState<string[]>(() => (recentKey ? readRecent(recentKey) : []));
   const remember = () => { if (recentKey) { rememberRecent(recentKey, value); setRecent(readRecent(recentKey)); } };
   const options = [...new Set([...recent, ...suggestions])];
-  return (
-    <label className={`search-field ${className}`}>
+  const field = (
+    <label className={trailing ? "search-label" : `search-field ${className}`}>
       <Icon name="search" size={18} />
       <input type="search" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
         aria-label={label ?? placeholder} enterKeyHint="search" list={options.length ? listId : undefined}
@@ -40,4 +41,6 @@ export function SearchField({ value, onChange, placeholder, label, className = "
       {value && <button type="button" className="search-clear" aria-label="Clear search" onClick={() => onChange("")}><Icon name="x" size={16} /></button>}
     </label>
   );
+  // The control sits beside the label, not inside it, so tapping it never focuses the text box.
+  return trailing ? <div className={`search-field ${className}`}>{field}{trailing}</div> : field;
 }

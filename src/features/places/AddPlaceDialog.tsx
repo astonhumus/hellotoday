@@ -55,9 +55,12 @@ export function AddPlaceDialog({ categories, districts, editing, center, zoom, o
   const parsed = parseCoords(coordText);
 
   // Look the address up once the pin stops moving (typing coordinates, dragging the pin).
+  const lookupSeq = useRef(0); // an answer for an earlier spot is ignored
   const lookupAddress = (lat: number, lng: number) => {
+    const seq = ++lookupSeq.current;
     setAddrLooking(true);
     return addressAt(lat, lng).then(text => {
+      if (seq !== lookupSeq.current) return text;
       setAddrLooking(false);
       if (text) setAddress(cur => (addrAutoRef.current ? text.slice(0, LIMITS.address) : cur));
       return text;
@@ -66,7 +69,11 @@ export function AddPlaceDialog({ categories, districts, editing, center, zoom, o
   const addrAutoRef = useRef(addrAuto);
   addrAutoRef.current = addrAuto;
   useEffect(() => {
-    if (!parsed || !addrAuto) return;
+    lookupSeq.current++;
+    setAddrLooking(false);
+    if (!addrAuto) return;
+    setAddress(""); // the old spot's address doesn't belong to the new one
+    if (!parsed) return;
     const t = window.setTimeout(() => void lookupAddress(parsed.lat, parsed.lng), 700);
     return () => window.clearTimeout(t);
   }, [parsed?.lat, parsed?.lng, addrAuto]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -92,14 +99,19 @@ export function AddPlaceDialog({ categories, districts, editing, center, zoom, o
       { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
   };
 
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false); // a second tap while the address is still being looked up must not add the place twice
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!parsed || !name.trim()) return;
+    if (!parsed || !name.trim() || savingRef.current) return;
+    if (website.trim() && !safeUrl(website.trim())) return void notify("The website must start with http:// or https://", "error");
+    if (photo.trim() && !/^https:\/\//i.test(photo.trim())) return void notify("The picture address must start with https://", "error");
+    savingRef.current = true;
+    setSaving(true);
     // No address typed and the lookup hasn't come back yet: give it a moment (it is remembered, so this is usually instant).
     let addr = address.trim();
     if (!addr && addrAuto) addr = (await Promise.race([addressAt(parsed.lat, parsed.lng), new Promise<null>(r => setTimeout(() => r(null), 3000))]))?.slice(0, LIMITS.address) ?? "";
-    if (website.trim() && !safeUrl(website.trim())) return void notify("The website must start with http:// or https://", "error");
-    if (photo.trim() && !/^https:\/\//i.test(photo.trim())) return void notify("The picture address must start with https://", "error");
+    if (!dlg.current?.open) return; // cancelled while waiting
     onSave({
       name: name.trim(), category, district: district.trim() || undefined, address: addr || undefined, lat: parsed.lat, lng: parsed.lng,
       desc: desc.trim() || undefined, phone: phone.trim() || undefined,
@@ -180,7 +192,7 @@ export function AddPlaceDialog({ categories, districts, editing, center, zoom, o
         </details>
         <div className="actions">
           <button type="button" className="btn" onClick={cancel}>Cancel</button>
-          <button type="submit" className="btn primary" disabled={!parsed || !name.trim()}>Save place</button>
+          <button type="submit" className="btn primary" disabled={saving || !parsed || !name.trim()}>{saving ? "Saving…" : "Save place"}</button>
         </div>
       </form>
     </dialog>

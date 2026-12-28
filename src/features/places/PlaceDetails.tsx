@@ -77,17 +77,24 @@ export function PlaceDetails({ place: p, category: c, shareUrl, visited, favorit
           </div>
         </div>
       )}
-      <div className="pd-tags">
-        <span className="pd-tag" style={c?.color ? { "--cat": c.color } as React.CSSProperties : undefined}><Icon name={c?.icon ?? "pin"} size={14} /> {c?.label ?? p.category}</span>
-        {p.district && <span className="pd-tag plain">{p.district}</span>}
+      <p className="pd-kind">
+        <span className="pd-tag" style={c?.color ? { "--cat": c.color } as React.CSSProperties : undefined}><Icon name={c?.icon ?? "pin"} size={16} /> {c?.label ?? p.category}</span>
+        {p.district && <span>{p.district}</span>}
         {p.featured && <span className="pd-tag featured"><Icon name="star" size={14} /> Featured</span>}
-        {p.approx && <span className="pd-tag plain">Location is approximate</span>}
-      </div>
-
-      <p className="pd-addr"><Icon name="pin" size={18} />
-        <span>{address ?? (looked ? "Address not available" : "Finding the address…")}{!p.address && address && <small> · from OpenStreetMap</small>}</span>
       </p>
       {p.desc && <p className="pd-desc">{p.desc}</p>}
+
+      <div className="pd-main">
+        <a className="btn primary" href={googleDirectionsUrl(p.lat, p.lng)} target="_blank" rel="noopener"><Icon name="directions" size={18} /> Directions</a>
+        <Button className={"fav-btn" + (favorite ? " on" : "")} icon="heart" aria-pressed={favorite} aria-label={favorite ? "Remove from saved" : "Save this place"} onClick={onToggleFavorite}>{favorite ? "Saved" : "Save"}</Button>
+      </div>
+      <div className="pd-quick">
+        <button type="button" className={inTrip ? "on" : ""} aria-pressed={inTrip} aria-label={inTrip ? "Remove from my trip" : "Add to my trip"} onClick={onToggleTrip}><Icon name="route" size={22} />{inTrip ? "In trip" : "Trip"}</button>
+        <button type="button" className={visited ? "on" : ""} aria-pressed={visited} aria-label={visited ? "Unmark as visited" : "Mark as visited"} onClick={onToggleVisited}><Icon name="check" size={22} />Visited</button>
+        {p.phone && <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`}><Icon name="phone" size={22} />Call</a>}
+        <button type="button" onClick={share}><Icon name="share" size={22} />Share</button>
+      </div>
+
       {p.notes && <p className="pd-note">{p.notes}</p>}
       {facts.length > 0 && (
         <dl className="pd-facts">
@@ -96,44 +103,31 @@ export function PlaceDetails({ place: p, category: c, shareUrl, visited, favorit
           ))}
         </dl>
       )}
-      {p.visited && <p className="pd-meta">Last checked on {formatDate(p.visited)}</p>}
-
-      <div className="pd-actions">
-        <a className="btn primary pd-go" href={googleDirectionsUrl(p.lat, p.lng)} target="_blank" rel="noopener"><Icon name="directions" size={18} /> Directions</a>
-        <div className="pd-row">
-          <Button className={visited ? "on" : ""} icon="check" aria-pressed={visited} onClick={onToggleVisited}>
-            {visited ? `Visited${visitedOn ? ` ${formatDate(visitedOn)}` : ""}` : "Mark as visited"}
-          </Button>
-          <Button className={"fav-btn" + (favorite ? " on" : "")} icon="heart" aria-pressed={favorite} aria-label={favorite ? "Remove from favourites" : "Add to favourites"} title={favorite ? "Remove from favourites" : "Add to favourites"} onClick={onToggleFavorite}>Save</Button>
-          <Button className={inTrip ? "on" : ""} icon="route" aria-pressed={inTrip} onClick={onToggleTrip}>{inTrip ? "In my trip" : "Add to trip"}</Button>
-          {p.phone && <a className="btn" href={`tel:${p.phone.replace(/[^\d+]/g, "")}`}><Icon name="phone" size={18} /> Call</a>}
-          <Button icon="share" onClick={share}>Share</Button>
-        </div>
-      </div>
-
-      {onLocate && (
-        <div className="pd-dist" aria-live="polite">
-          <Icon name="locate" size={22} />
-          <div className="pd-dist-text">
-            {road
-              ? <><strong>{formatDistance(road.km)} by road</strong> about {formatMinutes(road.minutes)} by car from your location<small>{distanceKm != null ? `${formatDistance(distanceKm)} in a straight line. ` : ""}Traffic and road conditions may add time.</small></>
-              : distanceKm != null
-              ? <><strong>{formatDistance(distanceKm)}</strong> in a straight line from your location<small>{roadLoading ? "Finding the road distance…" : "Road distance unavailable right now. Use Directions for the route."}</small></>
-              : <><strong>How far is it from you?</strong><small>Uses your phone's GPS. Your position is never sent anywhere.</small></>}
-          </div>
-          <Button onClick={onLocate} disabled={locating}>{locating ? "Locating…" : distanceKm != null ? "Update" : "Check"}</Button>
-        </div>
-      )}
-
       <ul className="pd-info">
+        {onLocate && (
+          <li aria-live="polite"><Icon name="locate" />
+            <span className="pd-dist-text">
+              {road
+                ? <><strong>{formatDistance(road.km)} by road</strong><small>About {formatMinutes(road.minutes)} by car, without traffic</small></>
+                : distanceKm != null
+                ? <><strong>{formatDistance(distanceKm)} away</strong><small>{roadLoading ? "In a straight line. Finding the road distance…" : "In a straight line. Use Directions for the route."}</small></>
+                : <><strong>How far is it?</strong><small>Uses your location to look up the road distance</small></>}
+            </span>
+            <button type="button" className="link" onClick={onLocate} disabled={locating}>{locating ? "Locating…" : distanceKm != null ? "Update" : "Check"}</button>
+          </li>
+        )}
+        <li><Icon name="pin" />
+          <span>{address ?? (looked ? "Address not available" : "Finding the address…")}{!p.address && address && <small>Address from OpenStreetMap</small>}{p.approx && <small>The location is approximate</small>}</span>
+        </li>
         {p.phone && <li><Icon name="phone" /><a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`}>{p.phone}</a></li>}
         {web && <li><Icon name="globe" /><a href={web} target="_blank" rel="noopener">{web.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}</a></li>}
-        <li><Icon name="pin" /><span className="pd-coords">{coords}</span>
+        <li><Icon name="map" /><span className="pd-coords">{coords}</span>
           <button type="button" className="link" onClick={copy}>{copied ? "Copied" : "Copy"}</button></li>
+        {apple && <li><Icon name="directions" /><a href={appleMapsUrl(p.lat, p.lng, p.name)} target="_blank" rel="noopener">Open in Apple Maps</a></li>}
         {canSuggest && <li><Icon name="flag" /><button type="button" className="link pd-report" onClick={() => openSuggest({ kind: "problem", about: p.name, link: shareUrl })}>Report a problem or suggest a correction</button></li>}
         {report && <li><Icon name="flag" /><a href={report}>Report a problem with this place</a></li>}
-        {apple && <li><Icon name="directions" /><a href={appleMapsUrl(p.lat, p.lng, p.name)} target="_blank" rel="noopener">Open in Apple Maps</a></li>}
       </ul>
+      {(visitedOn || p.visited) && <p className="pd-meta">{[visitedOn && `You visited on ${formatDate(visitedOn)}.`, p.visited && `Details last checked on ${formatDate(p.visited)}.`].filter(Boolean).join(" ")}</p>}
 
       {admin && (
         <div className="pd-admin">

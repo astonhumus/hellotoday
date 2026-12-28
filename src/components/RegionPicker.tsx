@@ -3,8 +3,10 @@ import { createPortal } from "react-dom";
 import type { CountryInfo, StateInfo } from "../types";
 import { loadJson } from "../lib/data";
 import { kindName } from "../lib/format";
-import { Button } from "../ui/Button";
+import { IconButton } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { SearchField } from "../ui/SearchField";
+import { EmptyState, Skeleton } from "../ui/States";
 
 interface Props {
   countries: CountryInfo[];
@@ -35,14 +37,14 @@ export function RegionPicker({ countries, country, state, onChoose, open = false
   );
 }
 
+/** One searchable list. It opens on the chosen country's states; "Change country" turns the same list into countries. */
 function RegionDialog({ countries, country, state, onChoose, onClose }: Props & { onClose: () => void }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [countryId, setCountryId] = useState(country?.id ?? "IND");
-  const [regionId, setRegionId] = useState(state?.id ?? "");
+  const [step, setStep] = useState<"region" | "country">("region");
   const [regions, setRegions] = useState<Region[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [findCountry, setFindCountry] = useState("");
-  const [findRegion, setFindRegion] = useState("");
+  const [q, setQ] = useState("");
   useEffect(() => { dlg.current?.showModal(); }, []);
 
   // The list of states/provinces comes from the chosen country's own file, loaded when it is picked.
@@ -50,46 +52,42 @@ function RegionDialog({ countries, country, state, onChoose, onClose }: Props & 
     let live = true;
     setRegions(null); setFailed(false);
     loadJson<{ features: { properties: Region }[] }>(`regions/${countryId}.json`)
-      .then(g => {
-        if (!live) return;
-        const list = g.features.map(f => ({ id: f.properties.id, name: f.properties.name }));
-        setRegions(list);
-        setRegionId(cur => (list.some(r => r.id === cur) ? cur : list[0]?.id ?? ""));
-      })
+      .then(g => { if (live) setRegions(g.features.map(f => ({ id: f.properties.id, name: f.properties.name })).sort((a, b) => a.name.localeCompare(b.name))); })
       .catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
   }, [countryId]);
 
   const chosen = countries.find(c => c.id === countryId);
-  const kind = kindName(chosen?.kind);
-  // 250 countries is a long list to scroll: type a few letters to narrow it. The chosen one always stays in the list.
-  const has = (name: string, q: string) => name.toLowerCase().includes(q.trim().toLowerCase());
-  const shownCountries = countries.filter(c => !findCountry.trim() || has(c.name, findCountry) || c.id === countryId);
-  const shownRegions = regions?.filter(r => !findRegion.trim() || has(r.name, findRegion) || r.id === regionId);
+  const picking = step === "country";
+  const what = picking ? "country" : kindName(chosen?.kind).toLowerCase();
+  const rows: Region[] | null = picking ? countries : regions;
+  const shown = rows?.filter(r => r.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const current = picking ? countryId : state?.id;
+  const pick = (id: string) => {
+    if (picking) { setCountryId(id); setStep("region"); setQ(""); }
+    else onChoose(countryId, id);
+  };
 
   return (
     <dialog ref={dlg} className="region-dialog" onClose={onClose}>
-      <form onSubmit={e => { e.preventDefault(); if (regionId) onChoose(countryId, regionId); }}>
-        <h2>Where do you want to explore?</h2>
-        <label>Country
-          <input type="search" className="rp-find" value={findCountry} onChange={e => setFindCountry(e.target.value)} placeholder="Type to find a country" autoComplete="off" aria-label="Find a country" />
-          <select value={countryId} onChange={e => { setCountryId(e.target.value); setFindRegion(""); }}>
-            {shownCountries.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </label>
-        <label>{kind}
-          {regions && regions.length > 12 && <input type="search" className="rp-find" value={findRegion} onChange={e => setFindRegion(e.target.value)} placeholder={`Type to find a ${kind.toLowerCase()}`} autoComplete="off" aria-label={`Find a ${kind.toLowerCase()}`} />}
-          <select value={regionId} onChange={e => setRegionId(e.target.value)} disabled={!regions}>
-            {!regions && <option>{failed ? "Couldn't load. Check your connection." : "Loading…"}</option>}
-            {shownRegions?.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </select>
-        </label>
-        <p className="hint">Your choice is remembered on this device.</p>
-        <div className="actions">
-          <Button onClick={() => dlg.current?.close()}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={!regionId || !regions}>Show this region</Button>
-        </div>
-      </form>
+      <div className="rd-head">
+        <h2>{picking ? "Choose a country" : "Where are you going?"}</h2>
+        <IconButton icon="x" label="Close" onClick={() => dlg.current?.close()} />
+      </div>
+      {!picking && (
+        <button type="button" className="rd-country" onClick={() => { setStep("country"); setQ(""); }}>
+          <Icon name="globe" size={20} /><span>{chosen?.name ?? "Country"}</span><span className="rd-change">Change country</span>
+        </button>
+      )}
+      <SearchField key={step} value={q} onChange={setQ} placeholder={`Search for a ${what}`} />
+      {failed && !picking && <EmptyState title="Couldn't load this list" hint="Check your connection, then choose the country again." />}
+      {!rows && !failed && <Skeleton rows={6} label="Loading" />}
+      {shown?.length === 0 && <EmptyState title="Nothing found" hint="Try a different spelling." />}
+      <ul className="rd-list">
+        {shown?.map(r => (
+          <li key={r.id}><button type="button" aria-current={r.id === current ? "true" : undefined} onClick={() => pick(r.id)}>{r.name}{r.id === current && <Icon name="check" size={20} />}</button></li>
+        ))}
+      </ul>
     </dialog>
   );
 }

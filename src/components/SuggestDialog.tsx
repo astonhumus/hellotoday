@@ -50,7 +50,7 @@ function Form({ req, regionName }: { req: SuggestRequest; regionName?: string })
       location.href = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`${text}\n\n${contact.trim() ? `Contact: ${contact.trim()}\n` : ""}${link}`)}`;
     }
     store.set("suggest-at", String(Date.now()));
-    void notify("Thank you! Your message was sent.");
+    void notify(supabase ? "Thank you! Your message was sent." : "Your email app should open with the message ready. Press send there.");
     dlg.current?.close();
   };
 

@@ -1,5 +1,5 @@
 // Component page: renders the shared components twice (light and dark) from the same tokens.
-import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/hanken-grotesk/wght.css";
 import "../styles/tokens.css";
 import "../styles.css";
 import "../ui/ui.css";
@@ -107,8 +107,8 @@ const panel = (theme: "light" | "dark") => `
     </ul>
     <a class="row-card" href="#" style="margin-top:var(--s-3)"><span class="rc-icon">${I.check}</span><span class="rc-text"><strong>Trip checklist</strong><span>Pack for the hills</span></span></a>
     <ul class="pl-list" style="margin-top:var(--s-3);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden">
-      <li class="pc active"><button class="pc-main"><span class="pc-icon">${ic("landmark", 22)}</span><span class="pc-text"><span class="pc-name">Kangla Fort</span><span class="pc-meta">Tourist site · Imphal West</span></span></button><button class="pc-check on" aria-label="Visited">${ic("check", 18)}</button></li>
-      <li class="pc"><button class="pc-main"><span class="pc-icon">${ic("tree-pine", 22)}</span><span class="pc-text"><span class="pc-name">Sendra Island</span><span class="pc-meta">Picnic spot · Bishnupur</span></span></button><button class="pc-check" aria-label="Not visited">${ic("check", 18)}</button></li>
+      <li class="pc active"><button class="pc-main"><span class="pc-icon">${ic("landmark", 22)}</span><span class="pc-text"><span class="pc-name">Kangla Fort</span><span class="pc-meta">Tourist site · Imphal West</span></span></button><button class="pc-fav on" aria-label="Saved">${ic("heart", 22)}</button></li>
+      <li class="pc"><button class="pc-main"><span class="pc-icon">${ic("tree-pine", 22)}</span><span class="pc-text"><span class="pc-name">Sendra Island</span><span class="pc-meta">Picnic spot · Bishnupur</span></span></button><button class="pc-fav" aria-label="Save">${ic("heart", 22)}</button></li>
     </ul>
     <p style="margin:var(--s-3) 0 0"><span class="badge">Pending review</span> <span class="badge rejected">Rejected</span></p>
   </div>

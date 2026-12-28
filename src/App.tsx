@@ -23,6 +23,7 @@ import { safeDecode } from "./lib/fetchAll";
 
 // Heavy screens load only when opened, so the home page stays fast. (The map library lives in the Places chunk.)
 const PlacesPage = lazy(() => import("./features/places/PlacesPage").then(m => ({ default: m.PlacesPage })));
+const SavedPage = lazy(() => import("./features/saved/SavedPage").then(m => ({ default: m.SavedPage })));
 const MusicPage = lazy(() => import("./features/music/MusicPage").then(m => ({ default: m.MusicPage })));
 const ChecklistPage = lazy(() => import("./features/checklist/ChecklistPage").then(m => ({ default: m.ChecklistPage })));
 const RegionsPage = lazy(() => import("./features/regions/RegionsPage").then(m => ({ default: m.RegionsPage })));
@@ -60,6 +61,7 @@ function useHash() {
 }
 
 export default function App() {
+  useEffect(trackHistory, []); // before useHash: each new history entry must be numbered before the page it opens renders and asks canGoBack()
   const hash = useHash();
   // With Supabase configured, only people listed in public.members may edit (see supabase/contributors.sql);
   // otherwise the local ?admin flag decides.
@@ -96,11 +98,9 @@ export default function App() {
   const [path, query = ""] = hash.split("?");
   const [route, arg] = path.split("/");
   const params = new URLSearchParams(query);
-  const page = route === "places" ? "places" : route === "music" ? "music" : route === "checklist" ? "checklist"
+  const page = route === "places" ? "places" : route === "saved" ? "saved" : route === "music" ? "music" : route === "checklist" ? "checklist"
     : route === "review" && IS_ADMIN && supabase ? "review" : route === "review" && hasSession !== false && !roleKnown ? "wait"
     : route === "about" ? "about" : route === "regions" ? "regions" : "home";
-
-  useEffect(trackHistory, []);
 
   useEffect(() => {
     const t = window.setTimeout(() => { void import("./features/places/PlacesPage"); }, 2500);
@@ -188,10 +188,12 @@ export default function App() {
   useEffect(() => {
     if (!state) return;
     if (state.id === stateId) { store.set("state", state.id); store.set("country", countryId); fromLink.current = false; } // remembered only once it is known to exist
+    let live = true; // a slower answer for the previous region must not land in this one
     setBase([]);
     setPlacesReady(false);
     // Only the original region (Manipur) ships places in the app; every other region starts empty and fills from the database.
-    loadJson<Place[]>(`${state.id}/places.json`).then(setBase).then(() => loaded("places")).catch(e => { setBase([]); if (state.id === "manipur") failed("places", e.message); }).finally(() => setPlacesReady(true));
+    loadJson<Place[]>(`${state.id}/places.json`).then(b => { if (live) { setBase(b); loaded("places"); } }).catch(e => { if (!live) return; setBase([]); if (state.id === "manipur") failed("places", e.message); }).finally(() => { if (live) setPlacesReady(true); });
+    return () => { live = false; };
   }, [state?.id]);
 
   // With Supabase, places and songs are rows in their own tables; without it, edits are kept in this browser.
@@ -204,12 +206,12 @@ export default function App() {
       "id,state_id,category_id,name,district,lat,lng,description,phone,website,approx,visited,notes,closure,closure_note,closed_on,photo,hours,fee,season,status,review_note,updated_at",
       "id,state_id,category_id,name,district,lat,lng,description,phone,website,approx,visited,notes,closure,closure_note,closed_on,status,review_note,updated_at",
       "id,state_id,category_id,name,district,lat,lng,description,phone,website,approx,visited,notes,status,review_note,updated_at"
-    ], propose: !!member && !member.auto_approve, scope: allRegions ? undefined : { column: "state_id", value: state.id }, fixed: { column: "state_id", value: state.id },
+    ], propose: !!member && !member.auto_approve, scope: allRegions ? undefined : { column: "state_id", value: state.id }, fixed: { column: "state_id", value: state.id, of: p => (p as Place).regionId },
     toRow: (p, id) => ({ id, name: p.name, category_id: p.category, district: p.district ?? null, lat: p.lat, lng: p.lng,
       description: p.desc ?? null, phone: p.phone ?? null, website: p.website ?? null, approx: !!p.approx,
       visited: p.visited ?? null, notes: p.notes ?? null,
-      // The picture and the practical details are sent only when set, so a database that hasn't got the columns yet still saves places.
-      ...(p.photo ? { photo: p.photo } : {}), ...(p.hours ? { hours: p.hours } : {}), ...(p.fee ? { fee: p.fee } : {}), ...(p.season ? { season: p.season } : {}), ...(p.address ? { address: p.address } : {}), featured: !!p.featured,
+      // Empty ones are sent as null, so clearing a field really clears it. (useRows leaves out columns an older database hasn't got.)
+      photo: p.photo ?? null, hours: p.hours ?? null, fee: p.fee ?? null, season: p.season ?? null, address: p.address ?? null, featured: !!p.featured,
       // Only when the change is about closing/reopening (the key is present, null = reopen): an ordinary edit must not touch it.
       ...("closure" in p ? { closure: p.closure ?? null, closure_note: p.closure ? p.closureNote ?? null : null, closed_on: p.closure ? p.closedOn ?? null : null } : {}) }),
     fromRow: r => ({ id: r.id as string, name: r.name as string, category: r.category_id as string, district: nul(r.district as string),
@@ -286,7 +288,8 @@ export default function App() {
   // Places using a category in any state, so a category in use cannot be deleted from another state screen.
   const categoryUsage = async (id: string) => {
     if (!supabase) return 0;
-    const { count } = await supabase.from("places").select("id", { count: "exact", head: true }).eq("category_id", id);
+    const { count, error } = await supabase.from("places").select("id", { count: "exact", head: true }).eq("category_id", id);
+    if (error) throw new Error(error.message); // "couldn't check" is not "unused"
     return count ?? 0;
   };
 
@@ -343,10 +346,11 @@ export default function App() {
         {page === "home" && <RegionPicker countries={countries} country={country} state={state} onChoose={chooseRegion}
           open={regionOpen} onOpen={() => setRegionOpen(true)} onClose={() => setRegionOpen(false)} />}
         <nav className="tabs" aria-label="Main menu">
-          <a href="#/" aria-current={page === "home" ? "page" : undefined}><Icon name="home" size={22} /> Home</a>
-          <a href="#/places" aria-current={page === "places" ? "page" : undefined}><Icon name="map" size={22} /> Places</a>
-          <a href="#/music" aria-current={page === "music" ? "page" : undefined}><Icon name="music" size={22} /> Songs</a>
-          <a href="#/checklist" aria-current={page === "checklist" ? "page" : undefined}><Icon name="checklist" size={22} /> Checklist</a>
+          <a href="#/" aria-current={page === "home" ? "page" : undefined}><Icon name="home" size={24} /> Home</a>
+          <a href="#/places" aria-current={page === "places" ? "page" : undefined}><Icon name="map" size={24} /> Places</a>
+          <a href="#/saved" aria-current={page === "saved" ? "page" : undefined}><Icon name="heart" size={24} /> Saved</a>
+          <a href="#/music" aria-current={page === "music" ? "page" : undefined}><Icon name="music" size={24} /> Songs</a>
+          <a href="#/checklist" aria-current={page === "checklist" ? "page" : undefined}><Icon name="checklist" size={24} /> Checklist</a>
         </nav>
         {/* After the menu in the markup so it sits at the far right on wide screens; on phones the menu is a bottom bar and this stays at the right edge */}
         {page === "home" && <button type="button" className="icon-btn header-settings" aria-label={pending ? `Settings (${pending} to review)` : "Settings"} title="Settings" onClick={() => setSettingsOpen(true)}><Icon name="settings" size={22} /></button>}
@@ -370,7 +374,9 @@ export default function App() {
             ready={placesReady && (!supabase || dbPlaces.synced || placeStore.items.length > 0)}
             onSavePlace={placeStore.save} onDeletePlace={placeStore.remove} exportCount={exportRows.length} onExport={exportPlaces} onImport={importPlaces} />
         )}
-        {page === "home" && <HomePage canEdit={ADMIN} synced={supabase ? dbPlaces.synced : placesReady} onChangeRegion={() => setRegionOpen(true)} state={state} categories={categories} places={placeStore.items} songCount={songStore.items.length} />}
+        {page === "home" && <HomePage canEdit={ADMIN} synced={supabase ? dbPlaces.synced : placesReady} state={state} categories={categories} places={placeStore.items} />}
+        {page === "saved" && <SavedPage tab={params.get("tab")} regionName={state?.name ?? ""} categories={categories} places={placeStore.items} songs={songStore.items}
+          ready={!!state && placesReady && (!supabase || dbPlaces.synced || placeStore.items.length > 0)} />}
         {page === "checklist" && <ChecklistPage catalog={checklist} ready={dataReady} admin={IS_ADMIN} />}
         {page === "review" && <ReviewPage categories={categories} />}
         {page === "about" && <AboutPage />}

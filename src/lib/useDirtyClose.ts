@@ -12,7 +12,8 @@ export function useDirtyClose(dlg: RefObject<HTMLDialogElement | null>, dirty: b
   useEffect(() => {
     const el = dlg.current;
     if (!el) return;
-    const onCancel = (e: Event) => { if (dirty) { e.preventDefault(); void ask(); } };
+    // Only the dialog's own cancel: backing out of a file picker inside the form sends one too.
+    const onCancel = (e: Event) => { if (e.target === el && dirty) { e.preventDefault(); void ask(); } };
     el.addEventListener("cancel", onCancel);
     return () => el.removeEventListener("cancel", onCancel);
   });
