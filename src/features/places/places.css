@@ -1,3 +1,5 @@
+/* First and in this file on purpose: the rules below override MapLibre's (without that the map is 0px tall). Imported on its own, the build may load it after them. */
+@import "maplibre-gl/dist/maplibre-gl.css";
 /* Places: map with a search bar, a list/detail panel (side panel on desktop, bottom sheet on phones). */
 /* (the street map has its own dark style, chosen in MapView from the theme) */
 

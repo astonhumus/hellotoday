@@ -35,7 +35,7 @@ export function PlaceCard({ place: p, category: c, active, visited, favorite, di
         </span>
         <span className="pc-text">
           <span className="pc-name">{p.name}{p.featured && <span className="pc-feat" title="Featured on the home page"><Icon name="star" size={14} /><span className="sr-only"> (featured)</span></span>}{visited && <span className="sr-only"> (visited)</span>}</span>
-          <span className="pc-meta">{c?.label ?? p.category}{p.district ? ` · ${p.district}` : ""}{region ? ` · ${region}` : ""}{p.approx ? " · approx." : ""}{distanceKm != null ? ` · ${formatDistance(distanceKm)} away` : ""}</span>
+          <span className="pc-meta">{c?.label ?? p.category}{p.district ? ` · ${p.district}` : ""}{region ? ` · ${region}` : ""}{p.approx ? " · approx." : ""}{distanceKm != null ? ` · ${`${formatDistance(distanceKm)} away`.replace(/ /g, "\u00a0")}` : ""}</span>
           {(note || p.desc) && <span className="pc-desc">{note ?? p.desc}</span>}
           {p.closure && (
             <span className={"badge closed " + p.closure}><Icon name={p.closure === "temporary" ? "clock" : "circle-x"} size={14} /> {p.closure === "temporary" ? "Temporarily closed" : "Archived: permanently closed"}</span>

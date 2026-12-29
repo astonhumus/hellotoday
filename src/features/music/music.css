@@ -25,7 +25,7 @@
 .lyr-speed { display: inline-flex; align-items: center; }
 .lyr-speed-n { min-width: 4.5em; text-align: center; font-size: var(--text-sm); color: var(--text-2); }
 /* on a narrow phone the reading tools take their own row, always the same one */
-@media (max-width: 600px) { .lyr-read { order: 3; flex: 1 0 100%; flex-wrap: wrap; justify-content: space-between; row-gap: var(--s-2); } }
+@media (max-width: 600px) { .lyr-read { order: 3; flex: 1 0 100%; flex-wrap: wrap; row-gap: var(--s-2); } .lyr-read .btn { margin-left: auto; } }
 .lyr-read .btn { white-space: nowrap; } /* "Auto-scroll" never breaks over two lines; on a very narrow screen the speed controls move to a second row instead */
 .tool-btn { min-width: var(--tap); height: var(--tap); padding: 0 var(--s-2); border: 0; border-radius: var(--radius-full); background: var(--surface-2); color: var(--text); font: inherit; font-weight: var(--w-semibold); cursor: pointer; transition: background var(--dur-fast) var(--ease); }
 .tool-btn:hover:not(:disabled) { background: var(--surface-2); }

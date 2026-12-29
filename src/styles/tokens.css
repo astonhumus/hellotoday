@@ -17,6 +17,7 @@
   --accent: #0a6871;
   --accent-ink: #ffffff;
   --accent-wash: #ddf0f1;
+  --map-land: #e7f4ee; /* the chosen region on the map: a pale green, never a blue that reads as water */
   --lily: #b03a86;            /* saved: hearts */
   --lily-wash: #fae9f4;
 
@@ -110,6 +111,7 @@
     --accent: #62c4cb;
     --accent-ink: #04272a;
     --accent-wash: #173a3d;
+    --map-land: #12271f;
   --lily: #f09acb;
   --lily-wash: #3a2233;
 
@@ -133,6 +135,7 @@
   --accent: #62c4cb;
   --accent-ink: #04272a;
   --accent-wash: #173a3d;
+  --map-land: #12271f;
   --lily: #f09acb;
   --lily-wash: #3a2233;
 

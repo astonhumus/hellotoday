@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import type { Map as MLMap, Marker } from "maplibre-gl";
-import "maplibre-gl/dist/maplibre-gl.css";
 import type { LatLng } from "../../lib/coords";
 import { iconSvg } from "../../ui/icons";
 import { useTheme } from "../../lib/theme";

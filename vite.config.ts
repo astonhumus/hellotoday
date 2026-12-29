@@ -21,6 +21,7 @@ export default defineConfig(({ mode }) => {
   const siteUrl = (env.VITE_SITE_URL || DEFAULT_SITE_URL).replace(/\/+$/, "");
   return {
   base: "./",
+  build: { assetsInlineLimit: (file: string) => (file.endsWith(".woff2") ? false : undefined) }, // a font written into the CSS (data:) is blocked by the site's security policy (public/_headers)
   plugins: [
     react(),
     seoHtml(siteUrl, env.VITE_GSC_VERIFICATION ?? ""),

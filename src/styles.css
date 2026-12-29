@@ -214,7 +214,7 @@ dialog.msg .actions { position: static; border: none; padding: 0; background: no
 .footer-links .admin-link { font-size: var(--text-xs); }
 .footer-links { flex-wrap: wrap; gap: 0 var(--s-1); }
 .footer-links a, .footer-btn { font-size: var(--text-sm); padding: 0 var(--s-2); }
-.footer-btn { min-height: var(--tap); padding: 0 var(--s-3); display: inline-flex; align-items: center; border: 0; border-radius: var(--radius); background: none; color: var(--text-2); font: inherit; cursor: pointer; }
+.footer-btn { min-height: var(--tap); padding: 0 var(--s-3); display: inline-flex; align-items: center; border: 0; border-radius: var(--radius); background: none; color: var(--text-2); font: inherit; font-size: var(--text-sm); text-decoration: underline; cursor: pointer; }
 .footer-btn:hover { color: var(--text); background: var(--hover); }
 .set-pair { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .set-pair .btn { flex: 1 1 auto; }

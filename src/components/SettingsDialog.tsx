@@ -12,6 +12,7 @@ import { go } from "../lib/nav";
 import { kindName } from "../lib/format";
 import { exportSaved, importSaved } from "../lib/backup";
 import { notify } from "../lib/ui";
+import { applyUpdate, useUpdateCheck, type UpdateState } from "../lib/update";
 
 interface Props {
   country?: CountryInfo;
@@ -24,11 +25,22 @@ interface Props {
 
 const THEMES: { id: Theme; label: string }[] = [{ id: "system", label: "Auto" }, { id: "light", label: "Light" }, { id: "dark", label: "Dark" }];
 
+const UPDATE_TEXT: Record<UpdateState, string> = {
+  idle: "The app looks for a new version by itself about once an hour. You can also check now.",
+  checking: "Looking for a new version…",
+  current: "You have the latest version.",
+  ready: "A new version is ready. Reload to start using it.",
+  offline: "You're offline. Connect to the internet and check again.",
+  failed: "Couldn't check for a new version. Try again in a moment.",
+  unsupported: "Nothing is stored on this device yet, so reloading the page always gives you the latest version."
+};
+
 /** App settings: the colour theme, and a shortcut to the country and state/province setting. */
 export function SettingsDialog({ country, state, onChangeRegion, onClose, review, account }: Props) {
   const dlg = useRef<HTMLDialogElement>(null);
   const inst = useInstall();
   const prefs = usePrefs();
+  const update = useUpdateCheck();
   const [theme, setThemeState] = useState<Theme>(getTheme);
   useEffect(() => { dlg.current?.showModal(); }, []);
 
@@ -65,6 +77,13 @@ export function SettingsDialog({ country, state, onChangeRegion, onClose, review
               : "Open your browser's menu and choose “Install app” or “Add to Home screen”."}</p>
           </>
         )}
+      </section>
+      <section className="set-row" aria-labelledby="set-update">
+        <h3 id="set-update">Updates</h3>
+        {update.state === "ready"
+          ? <Button variant="primary" onClick={() => void applyUpdate()}>Reload to update</Button>
+          : <Button onClick={() => void update.check()} disabled={update.state === "checking"}>{update.state === "checking" ? "Checking…" : "Check for updates"}</Button>}
+        <p className="hint" role="status">{UPDATE_TEXT[update.state]}</p>
       </section>
       {review && (
         <section className="set-row" aria-labelledby="set-admin">

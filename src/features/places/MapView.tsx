@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import type { LngLatBoundsLike, Map as MLMap, Marker, VectorTileSource } from "maplibre-gl";
-import "maplibre-gl/dist/maplibre-gl.css";
 import Supercluster from "supercluster";
 import type { Category, Place, StateInfo } from "../../types";
 import { loadJson, store } from "../../lib/data";
@@ -221,7 +220,7 @@ export function MapView({ state, places, categories, selectedId, free = false, f
       putLayer(map, { id: "b-world", type: "fill", source: "b-world", paint: { "fill-color": token("--surface-2"), "fill-outline-color": token("--border-strong") } }, under);
       putLayer(map, { id: "b-regions", type: "fill", source: "b-regions", paint: { "fill-color": token("--surface") } }, under);
       putLayer(map, { id: "b-regions-line", type: "line", source: "b-regions", paint: { "line-color": token("--border-strong"), "line-width": 0.8 } }, under);
-      putLayer(map, { id: "b-mine", type: "fill", source: "b-mine", paint: { "fill-color": token("--accent-wash") } }, under);
+      putLayer(map, { id: "b-mine", type: "fill", source: "b-mine", paint: { "fill-color": token("--map-land") } }, under);
       // The green region outline, over the street map (the district file's own outline replaces it when there is one)
       putLayer(map, { id: "b-mine-line", type: "line", source: "b-mine", layout: { visibility: map.getLayer("d-outline") ? "none" : "visible" }, paint: { "line-color": token("--accent"), "line-width": 2.5 } }, over);
       if (mine.features.length && !state.bbox && view.current?.id !== state.id) {
